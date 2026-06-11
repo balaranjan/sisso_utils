@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "sisso-utils"
+version = "2026.6.11"
+description = "Tools for processing data and generating inputs for SISSO"
+readme = "README.md"
+requires-python = ">=3.7"
+license = {text = "MIT"}
+authors = [
+    {name = "Balaranjan Selvaratnam", email = "user@example.com"}
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+dependencies = [
+    "pandas>=1.0",
+    "numpy>=1.15",
+    "seaborn>=0.9",
+    "matplotlib>=3.0",
+    "openpyxl",
+]
+
+[project.scripts]
+ss-process-csv = "sisso_tool.cli:process_csv"
+ss-generate-inputs = "sisso_tool.cli:generate_inputs"
+ss-plot-model = "sisso_tool.cli:plot_model"
+ss-pred-model = "sisso_tool.cli:pred_model"
