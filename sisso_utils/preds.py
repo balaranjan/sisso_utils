@@ -91,14 +91,7 @@ def process_and_plot(csv_filepath, plot_data_filepath, col_name, fontsize=18):
     df.rename(columns={'pred': pred_col_name}, inplace=True)
     del cols[cols.index('pred')]
     df = df[cols]
-    
-    # Drop temporary calculation columns if they are not desired in final csv, 
-    # but typically SISSO users want to keep raw descriptors. The prompt asks to "save with _pred appended".
-    # We will save the dataframe as is (with reordered cols and renamed pred).
-    
-    # Clean up temp cols e1, eq2 if they were created for calculation? 
-    # Usually SISSO outputs include all descriptors. Let's keep them unless explicitly told to remove.
-    # But we should ensure 'pred' key doesn't remain as old name.
+
     df.rename(columns={'pred': pred_col_name}, inplace=True) # Just in case
     
     # Save the updated CSV
@@ -130,8 +123,6 @@ def process_and_plot(csv_filepath, plot_data_filepath, col_name, fontsize=18):
     ylabel_text = f"Predicted {property_name}"
 
     # Plot valid points in default color (usually black/blue in sns regplot)
-    # We use scatter for manual control of colors, or regplot with hue? 
-    # Regplot fits a line. It's better to fit the line on valid data only.
     
     if len(df_valid) > 0:
         sns.regplot(x=col_name, y=pred_col_name, data=df_valid, scatter=False, label="Linear Fit")

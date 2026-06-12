@@ -8,10 +8,11 @@ import re
 
 dims = {
 # counts
-'CNAtomCount': 1, 'CNnumberOfEdges': 1, 'CNnumberOfFaces': 1, 'ENVcountAtShortestDist': 1, 'ENVcountFLatShortestDistSL': 1, 'ENVcountFLatShortestSL': 1, 'ENVshortestDistCount': 1, 'ENVshortestDistCountTol': 1, 'ENVshortestDistCountWithinTol': 1, 'ENVshortestSecondFirstDistCount': 1, 'EnVshortestSecondFirstDistCount': 1, 'MendeleevNumber': 1, 'MendeleevNumberWeighted': 1, 'MendeleevNumberWeightedNorm': 1, 'atomicNumber': 1, 'atomicNumberWeighted': 1, 'coordinationNumber': 1, 'coordinationNumberRatio': 1, 'WYKmultiplicityTotal': 1, 'WYKsitesTotal': 1, 'WYKlowestIdentical': 1,
+'CNAtomCount': 1, 'CNnumberOfEdges': 1, 'CNnumberOfFaces': 1, 'ENVcountAtShortestDist': 1, 'ENVcountFLatShortestDistSL': 1, 'ENVcountFLatShortestSL': 1, 'ENVshortestDistCount': 1, 'ENVshortestDistCountTol': 1, 'ENVshortestDistCountWithinTol': 1, 'ENVshortestSecondFirstDistCount': 1, 'EnVshortestSecondFirstDistCount': 1, 'MendeleevNumber': 1, 'MendeleevNumberWeighted': 1, 'MendeleevNumberWeightedNorm': 1, 'atomicNumber': 1, 'atomicNumberWeighted': 1, 'coordinationNumber': 1, 'coordinationNumberRatio': 1, 'WYKmultiplicityTotal': 1, 'WYKsitesTotal': 1, 'WYKlowestIdentical': 1, 'WYKlowestIdenticalCount': 1,
 
 # dists
-'CNcentralAtomToCenterOfMassDist': 2, 'CNshortestDistanceToEdge': 2, 'CNshortestDistanceToFace': 2, 'ENVhomoatomicDistByShortestDist': 2, 'ENVshortestSecondFirstDist': 2, 'ENVshortestSecondFirstDistRatio': 2, 'INTdist': 2, 'INTdistSizeRatio': 2, 'INTshortestHeteroatomicDistAndAtomSizeRatioUNI': 2, 'INTshortestHeteroatomicDistAndAtomSizeRefinedRatioUNI': 2, 'INTshortestHomoatomicDistAndAtomSizeRatioUNI': 2, 'INTshortestHomoatomicDistAndAtomSizeRefinedRatioUNI': 2, 'INTshortestHomoatomicDistUNI': 2, 'NTshortestHeteroatomicDistUNI': 2, 'polyhedronDistortion': 2, 'polyhedronDistortionRatio': 2, 
+'CNcentralAtomToCenterOfMassDist': 2, 'CNshortestDistanceToEdge': 2, 'CNshortestDistanceToFace': 2, 'ENVhomoatomicDistByShortestDist': 2, 'ENVshortestSecondFirstDist': 2, 'ENVshortestSecondFirstDistRatio': 2.2, 'INTdist': 2, 'INTdistSizeRatio': 2.2, 'INTshortestHeteroatomicDistAndAtomSizeRatioUNI': 2, 'INTshortestHeteroatomicDistAndAtomSizeRefinedRatioUNI': 2.2, 'INTshortestHomoatomicDistAndAtomSizeRatioUNI': 2.2, 'INTshortestHomoatomicDistAndAtomSizeRefinedRatioUNI': 2.2, 'INTshortestHomoatomicDistUNI': 2, 'NTshortestHeteroatomicDistUNI': 2, 'polyhedronDistortion': 2.1, 'polyhedronDistortionRatio': 2.2, 'CentralAtomToCMassDist': 2,
+'EdgeDist': 2, 'RXdist': 2, 'XcentralToRdist': 2, 'RXdistShortLongRatio': 2.2,
 
 # norms
 'GilmanWeightedNorm': 3, 'groupWeightedNorm': 3, 'indexNorm': 3, 'periodWeightedNorm': 3, 'unpairedElectronsWeightedNorm': 3, 'valenceeTotalWeightedNorm': 3, 
@@ -23,7 +24,7 @@ dims = {
 'INThighestRefinedPercentAbsUNI': 5, 'INTlowestRefinedPercentAbsUNI': 5, 'INTpercent': 5, 
 
 # volumes
-'CNpolyhedronVolume': 6, 'CNvolumeOfInscribedSphere': 6, 
+'CNpolyhedronVolume': 6, 'CNvolumeOfInscribedSphere': 6, 'PolyhedonVolume': 6,
 
 # radii
 'PaulingRadiusCN12': 7, 'cifRadius': 7, 
@@ -36,12 +37,16 @@ dims = {
 
 # else
 'CN': 10, 'CNpackingEfficiency': 11, 'INTRef': 12, 'INTfactorR': 13, 'INTrefinedPackingEfficiencyUNI': 11, 'INTsize': 14, 'INTsizeRef': 14, 'WYKlowest': 15, 'Zeff': 16, 'atomicWeightWeighted': 17, 'bulkModulus': 18, 'cohesiveEnergy': 19, 'density': 20, 'group': 21, 'index': 22, 'ionizationEnergy': 19, 'meltingPointK': 23, 'period': 21, 'polyhedron': 24, 'specificHeat': 25, 
+
+'EdgeDistrotion': 26,
+'DistrotionFromSq': 26
+
 }
 
 
 def clean_column_names(df):
-
-    names = pd.read_csv('units.csv')
+    units_csv = os.path.join(os.sep.join(os.path.abspath(__file__).split(os.sep)[:-1]), 'units.csv')
+    names = pd.read_csv(units_csv)
     names = dict(zip(names['column_name'].tolist(), names['new_name'].tolist()))
 
     name_map = {}
@@ -56,10 +61,10 @@ def clean_column_names(df):
         for part in ["Max", "Min", "Sum", "Diff", "Avg"]:
             _col = _col.replace(part, "")
             _col = _col.replace(part.lower(), "")
-        if _col not in dims:
-            continue
-        dims_map[col] = dims[_col]
-    
+
+            if _col in dims:
+                dims_map[col] = dims[_col]
+
     if name_map:
         df.rename(columns=name_map, inplace=True)
 
@@ -97,34 +102,28 @@ def prompt_for_sample_name(df, first_cols):
     print("\nAvailable columns:")
     for col in first_cols:
         print(f"  - {col}")
-    print(1, len(df.columns))
 
     user_input = input("\nEnter column name(s) to use as sample_name (comma-separated): ").strip()
     if not user_input:
         print("No column selected. Exiting.")
         sys.exit(1)
-    print(2, len(df.columns))
 
     col_names = [col.strip() for col in user_input.split(",") if col.strip()]
-    print(3, len(df.columns))
 
     # Validate that all provided columns exist
     invalid_cols = [col for col in col_names if col not in df.columns]
     if invalid_cols:
         print(f"Error: The following columns do not exist: {invalid_cols}")
         sys.exit(1)
-    print(4, len(df.columns))
 
     # Concatenate values with '_' and convert all to str
     def concatenate_values(row):
         return "_".join(str(row[col]) for col in col_names)
 
     df["sample_name"] = df.apply(concatenate_values, axis=1)
-    print(5, len(df.columns))
 
     # Drop the original columns used
     df.drop(columns=col_names, inplace=True)
-    print(6, len(df.columns))
     print(f"Created 'sample_name' column from: {', '.join(col_names)}")
     print(f"Dropped columns: {', '.join(col_names)}")
 
@@ -306,7 +305,6 @@ def main():
         sys.exit(1)
 
     input_file = sys.argv[1]
-    units_csv = None
 
     # Check for --units argument
     for arg in sys.argv[2:]:
@@ -328,7 +326,7 @@ def main():
     first_cols = sorted(list(set([col for col in df.columns if col not in renamed])))
     df = df[[*first_cols, *renamed]]
  
-
+    print(first_cols, 'code' in renamed)
     # Handle sample_name column
     df = prompt_for_sample_name(df, first_cols)
 

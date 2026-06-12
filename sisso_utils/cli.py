@@ -3,7 +3,7 @@ import argparse
 
 def process_csv():
     """Entry point for ss-process-csv"""
-    from siisso_tool.csv_processor import main as csv_main
+    from sisso_utils.csv_processor import main as csv_main
     
     # csv_processor.py expects sys.argv to be set up properly if it uses sys.argv directly.
     # However, csv_processor's main() function handles argument parsing itself.
@@ -30,7 +30,7 @@ def process_csv():
 
 def generate_inputs():
     """Entry point for ss-generate-inputs"""
-    from siisso_tool.generate_sisso_inputs import main as gen_main
+    from sisso_utils.generate_sisso_inputs import main as gen_main
     
     # generate_sisso_inputs already uses argparse correctly in its main function.
     # We just need to ensure sys.argv is clean or let it parse.
@@ -42,7 +42,7 @@ def generate_inputs():
 
 def plot_model():
     """Entry point for ss-plot-model"""
-    from siisso_tool.siisso_plot import plot_descs
+    from sisso_utils.sisso_plot import plot_descs
     
     parser = argparse.ArgumentParser(
         description="Plot parity plots for SISSO models from train.dat/test.dat.",
@@ -57,7 +57,7 @@ def plot_model():
 
 def pred_model():
     """Entry point for ss-pred-model"""
-    from siisso_tool.preds import process_and_plot
+    from sisso_utils.preds import process_and_plot
     
     parser = argparse.ArgumentParser(
         description="Calculate predictions using saved model parameters and plot results.",

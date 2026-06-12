@@ -1,22 +1,44 @@
 import sys
 import os
+import re
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 import numpy as np
+import traceback
 
 
 def plot_descs(filepath, fontsize=12):
-    data_file = "plot_data.txt"
+    # filepath is now treated as a directory path containing the data files
+    
+    # 1. Define expected file paths within the directory
+    train_dat_path = os.path.join(filepath, "train.dat")
+    plot_data_path = os.path.join(filepath, "plot_data.txt")
+    siisso_out_path = os.path.join(filepath, "SISSO.out")
 
-    # Check if plot_data.txt exists to load saved params
+    # 1. Check if train.dat exists
+    if not os.path.exists(train_dat_path):
+        print(f"Error: 'train.dat' not found in {filepath}")
+        sys.exit(1)
+
+    # Variables to store loaded/extracted parameters
+    eq1_input = None
+    eq2_input = None
+    coeff1 = None
+    coeff2 = None
+    intercept = None
+    title = None
+    property_name = None
     use_saved = False
-    if os.path.exists(data_file):
+
+    # 2. Check for plot_data.txt or SISSO.out
+    if os.path.exists(plot_data_path):
+        # Found plot_data.txt, load it (Proceed like before)
         try:
-            with open(data_file, 'r') as f:
+            with open(plot_data_path, 'r') as f:
                 lines = [line.strip() for line in f.readlines() if line.strip()]
             
-            if len(lines) >= 6: # eq1, eq2, coeffs, intercept, title, property_name
+            if len(lines) >= 6:
                 eq1_input = lines[0]
                 eq2_input = lines[1]
                 coeffs_str = lines[2]
@@ -24,7 +46,6 @@ def plot_descs(filepath, fontsize=12):
                 title = lines[4]
                 property_name = lines[5]
                 
-                # Parse coefficients and intercept from saved string
                 coeff_parts = coeffs_str.split()
                 if len(coeff_parts) == 2:
                     coeff1 = float(coeff_parts[0])
@@ -34,44 +55,79 @@ def plot_descs(filepath, fontsize=12):
                 
                 intercept = float(intercept_str)
                 use_saved = True
-                print(f"Loaded parameters from {data_file}")
+                print(f"Loaded parameters from {plot_data_path}")
+            else:
+                print("Warning: plot_data.txt found but incomplete. Falling back to SISSO.out or manual input.")
         except Exception as e:
-            print(f"Error reading {data_file}: {e}")
-            print("Falling back to manual input.")
-            use_saved = False
+            print(f"Error reading {plot_data_path}: {e}")
+            print("Falling back to SISSO.out or manual input.")
 
     if not use_saved:
-        # 2. Ask the user for equation1
+        # If plot_data.txt was missing or invalid, check for SISSO.out
+        if os.path.exists(siisso_out_path):
+            try:
+                with open(siisso_out_path, 'r') as f:
+                    content = f.readlines()
+
+                # 2D
+                i2D = [i for i in range(len(content)) if "2D descriptor (model)" in content[i]][0]
+                equations = content[i2D+3:i2D+5]
+                equations = [eq.strip().replace("\n", "") for eq in equations]
+                equations = [eq[eq.index('[')+1:eq.index(']')] for eq in equations]
+                print(equations)
+                
+                if len(equations) < 2:
+                    raise ValueError("Could not extract 2 equations from SISSO.out")
+                
+                eq1_input = equations[0]
+                eq2_input = equations[1]
+
+                # Extract Coefficients (line containing 'coefficients_001:')
+                coeffs = content[i2D+5].split(':')[1].split()
+                # SISSO uses scientific notation like 0.279...E-02. float() handles this automatically in Python.
+                coeff1 = float(coeffs[0])
+                coeff2 = float(coeffs[1])
+                
+                intercept = content[i2D+6].split(':')[1].strip()
+                intercept = float(intercept)
+
+                print(f"Extracted parameters from {siisso_out_path}")
+                use_saved = True # Successfully loaded params, but still need title/property_name
+                
+            except Exception as e:
+                print(f"Error parsing {siisso_out_path}: {e}")
+                print(traceback.format_exc())
+                print("Falling back to manual input.")
+                use_saved = False
+
+    if not use_saved:
+        # Manual Input (Fallback)
         eq1_input = input("Enter equation1 (e.g. 'x1 + x2^2'): ")
-
-        # 3. Ask the user for equation2
         eq2_input = input("Enter equation2 (e.g. 'x1 * x2'): ")
-
-        # 4. Ask the user for coefficients1 and 2, save as float
         coeffs_input = input("Enter coefficients1 and 2 (space separated, e.g. '1.5 2.0'): ")
         coeff1, coeff2 = map(float, coeffs_input.split())
-
-        # 5. Ask the user for intercept, save as float
         intercept = float(input("Enter intercept (e.g. '0.5'): "))
 
-        # Ask the user for title
+    # 5. Ask the user for title and property_name if not already obtained
+    if title is None:
         title = input("Enter plot title: ")
-
-        # Ask the user for x and y label
+    
+    if property_name is None:
         property_name = input("Enter property name with units: ")
 
-        # Save entered values to plot_data.txt
-        with open(data_file, 'w') as f:
-            f.write(f"{eq1_input}\n")
-            f.write(f"{eq2_input}\n")
-            f.write(f"{coeffs_input}\n")  # Save the original space-separated string
-            f.write(f"{intercept}\n")
-            f.write(f"{title}\n")
-            f.write(f"{property_name}\n")
-        print(f"Parameters saved to {data_file}")
+    # Save entered/extracted values to plot_data.txt in the directory
+    coeffs_str = f"{coeff1} {coeff2}"
+    with open(plot_data_path, 'w') as f:
+        f.write(f"{eq1_input}\n")
+        f.write(f"{eq2_input}\n")
+        f.write(f"{coeffs_str}\n")  
+        f.write(f"{intercept}\n")
+        f.write(f"{title}\n")
+        f.write(f"{property_name}\n")
+    print(f"Parameters saved to {plot_data_path}")
 
     # 1. Parse space separated text file using delimiter=r'\s+'
-    df = pd.read_csv(filepath, delimiter=r'\s+')
+    df = pd.read_csv(train_dat_path, delimiter=r'\s+')
     print("Head of dataframe:")
     print(df.head())
 
@@ -79,31 +135,25 @@ def plot_descs(filepath, fontsize=12):
     eq1_str = eq1_input.replace("^", "**")
     eq2_str = eq2_input.replace("^", "**")
 
-    # 7. Create new cols e1, eq2 and calculate equations
     df['e1'] = df.eval(eq1_str)
     df['eq2'] = df.eval(eq2_str)
 
-    # 8. Calculate a new col, named pred
     df['pred'] = df['e1'] * coeff1 + df['eq2'] * coeff2 + intercept
 
     xlabel = f"Actual {property_name}"
     ylabel = f"Predicted {property_name}"
 
-    # Define consistent fontsize
-
-    # Calculate metrics
+    df = df.copy()
     y_actual = df['y']
     y_pred = df['pred']
     
     rmse = np.sqrt(np.mean((y_actual - y_pred) ** 2))
     mae = np.mean(np.abs(y_actual - y_pred))
     pearson_corr = df[['y', 'pred']].corr().iloc[0, 1]
-
-    # Plot with 'y' col of df in x and 'pred' col on y. use sns.regplot
+    
     plt.figure(figsize=(8, 8))
     sns.regplot(x='y', y='pred', data=df)
     
-    # Make the plot square (have same range for x and y)
     min_val = min(df['y'].min(), df['pred'].min())
     max_val = max(df['y'].max(), df['pred'].max())
     plt.xlim(min_val, max_val)
@@ -112,30 +162,33 @@ def plot_descs(filepath, fontsize=12):
     plt.xticks(fontsize=fontsize)
     plt.yticks(fontsize=fontsize)
     
-    # Use same fontsize for title, labels, and texts
     plt.xlabel(xlabel, fontsize=fontsize)
     plt.ylabel(ylabel, fontsize=fontsize)
     plt.title(title, fontsize=fontsize)
-
-    # Place metrics in top-left corner of the plot
+    
     textstr = f"RMSE: {rmse:.2f}\nMAE: {mae:.2f}\nPearson r: {pearson_corr:.2f}"
     props = dict(boxstyle='round', facecolor='white', alpha=0.5)
     plt.gca().text(0.05, 0.95, textstr, transform=plt.gca().transAxes, fontsize=fontsize,
                    verticalalignment='top', bbox=props)
-
-    # Save it as f"{title}.png", dpi=300
+    
     safe_title = title.replace(" ", "_")
-    filepath_out = f"{safe_title}.png"
+    filepath_out = os.path.join(filepath, f"{safe_title}.png")
     plt.savefig(filepath_out, dpi=300)
     print(f"Plot saved as {filepath_out}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python siisso_plot.py <input_file> [fontsize]")
+        print("Usage: python siisso_plot.py <input_directory> [fontsize]")
         sys.exit(1)
 
     filepath = sys.argv[1]
+    
+    # Validate that the argument is a directory
+    if not os.path.isdir(filepath):
+        print(f"Error: '{filepath}' is not a valid directory.")
+        sys.exit(1)
+
     if len(sys.argv) >= 3:
         fontsize = int(sys.argv[2])
     else:
